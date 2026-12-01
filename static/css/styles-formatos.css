@@ -507,3 +507,18 @@ body.theme-simbiosas .icono { /* Este selector apunta al icono dentro de un body
 
   
 }
+
+/* Asegurar que los textareas y campos de texto rompan las palabras largas y hagan salto de línea */
+textarea, input {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+}
+
+/* Si usas tablas para las observaciones o datos */
+table, th, td {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
