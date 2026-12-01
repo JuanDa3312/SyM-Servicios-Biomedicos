@@ -19,16 +19,20 @@ body {
 
     
 
-    #formPreventivo, #formCorrectivo {
-        width: 100% !important; /* Hará que el formulario ocupe el ancho disponible en el PDF (definido por jsPDF y sus márgenes) */
-        margin: 0 auto !important; /* Centra el formulario si no ocupa todo el ancho por alguna razón */
-        padding: 15px !important; /* Ajusta el padding interno para el PDF */
-        border: none !important;
-        box-shadow: none !important;
-        display: block !important; /* Asegura que sea un bloque */
-        margin-top: 0 !important; /* Quita el margen superior que tenías para la vista en pantalla */
-        margin-bottom: 0 !important;
-    }
+    /* Formularios - Centrados y limpios para evitar desbordes */
+#formPreventivo, #formCorrectivo {
+    background: #f0f8ff;
+    padding: 30px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    width: 850px;
+    max-width: 100%;
+    margin: 40px auto; /* <-- IMPORTANTE: Esto lo centra perfectamente sin romper la captura */
+    box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
 
       /* Encabezado */
     header {
@@ -508,17 +512,30 @@ body.theme-simbiosas .icono { /* Este selector apunta al icono dentro de un body
   
 }
 
-/* Asegurar que los textareas y campos de texto rompan las palabras largas y hagan salto de línea */
-textarea, input {
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-    white-space: pre-wrap !important;
-    word-break: break-word !important;
+/* ANULAR ESTILOS MÓVILES DURANTE LA EXPORTACIÓN A PDF */
+body.pdf-exporting #formPreventivo, 
+body.pdf-exporting #formCorrectivo {
+    width: 850px !important;
+    margin: 0 auto !important;
+    padding: 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
 }
 
-/* Si usas tablas para las observaciones o datos */
-table, th, td {
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    word-break: break-word;
+body.pdf-exporting .Firmas {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+}
+
+body.pdf-exporting .firma {
+    flex: 1 1 45% !important;
+    max-width: 48% !important;
+}
+
+body.pdf-exporting header {
+    display: flex !important;
+    flex-direction: row !important;
+    text-align: left !important;
 }
