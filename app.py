@@ -1,5 +1,6 @@
 import os
 import json
+import shutil
 from io import BytesIO
 
 # Third-party Libraries
@@ -426,6 +427,34 @@ def after_request_func(response):
         update_credentials_cookie_if_refreshed(response)
     return response
 
+
+# -----------------------------------------------------------------------------
+# Almacenamiento persistente de los JSON de equipos
+# -----------------------------------------------------------------------------
+# DATA_DIR apunta al volumen de Railway (ej. /data). Sin la variable, se usa
+# static/data (comportamiento anterior, que se borra en cada deploy).
+SEED_DATA_DIR = os.path.join('static', 'data')
+DATA_DIR = os.environ.get('DATA_DIR', SEED_DATA_DIR)
+
+def equipos_json_path(entidad_clave):
+    """Ruta del JSON de una entidad. Si no existe en DATA_DIR, lo siembra desde el repo."""
+    os.makedirs(DATA_DIR, exist_ok=True)
+    filename = f"equipos_{entidad_clave.lower().replace(' ', '_')}.json"
+    path = os.path.join(DATA_DIR, filename)
+    seed = os.path.join(SEED_DATA_DIR, filename)
+    if not os.path.exists(path) and os.path.abspath(path) != os.path.abspath(seed) and os.path.exists(seed):
+        shutil.copyfile(seed, path)
+    return path
+
+def save_equipos_json(path, data):
+    """Escritura atómica: temporal + fsync + reemplazo, para no dejar el JSON a medias."""
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
 # -----------------------------------------------------------------------------
 # Funciones de Carga de Datos Locales (JSON)
 # -----------------------------------------------------------------------------
@@ -440,8 +469,7 @@ def load_equipos_json(entidad_nombre):
         return {} # O lanzar una excepción
 
     # Construir la ruta del archivo JSON dinámicamente
-    json_filename = f"equipos_{entidad_nombre.lower().replace(' ', '_')}.json" # ej: equipos_sagrado_corazon.json
-    json_path = os.path.join('static', 'data', json_filename) # Asumiendo que 'static/data/' es tu directorio
+    json_path = equipos_json_path(entidad_nombre)
 
     print(f"DEBUG (load_equipos_json): Intentando cargar JSON desde: {json_path}")
 
@@ -1295,28 +1323,8 @@ def mantenimiento(folder_id):
             # ================================================================
             # Guardar JSON actualizado
             # ================================================================
-            json_filename_to_save = (
-                f"equipos_{entidad_json_clave.lower().replace(' ', '_')}.json"
-            )
-
-            json_path_to_save = os.path.join(
-                'static',
-                'data',
-                json_filename_to_save
-            )
-
-            with open(
-                json_path_to_save,
-                'w',
-                encoding='utf-8'
-            ) as f:
-
-                json.dump(
-                    datos_json_entidad_especifica,
-                    f,
-                    ensure_ascii=False,
-                    indent=4
-                )
+            json_path_to_save = equipos_json_path(entidad_json_clave)
+            save_equipos_json(json_path_to_save, datos_json_entidad_especifica)
 
             print(
                 f"DEBUG: JSON actualizado correctamente -> "
@@ -1616,11 +1624,8 @@ def api_registrar_equipo_completo():
         json_data_entidad_actual[service_key_for_json][new_drive_folder_id_equipo] = equipo_details_to_save
 
         # Construir la ruta del archivo JSON para guardar
-        json_filename_to_save = f"equipos_{entidad_json_clave.lower().replace(' ', '_')}.json"
-        json_path_to_save = os.path.join('static', 'data', json_filename_to_save) # Asume 'static/data/'
-
-        with open(json_path_to_save, 'w', encoding='utf-8') as f:
-            json.dump(json_data_entidad_actual, f, ensure_ascii=False, indent=4)
+        json_path_to_save = equipos_json_path(entidad_json_clave)
+        save_equipos_json(json_path_to_save, json_data_entidad_actual)
         print(f"DEBUG: Datos guardados en {json_path_to_save} para equipo ID {new_drive_folder_id_equipo}")
 
     except Exception as e:
@@ -1711,14 +1716,8 @@ def delete_equipo_api():
 
         if equipo_found_in_json_and_deleted:
             # Construir la ruta del archivo JSON para guardar
-            json_filename_to_save = f"equipos_{entidad_json_clave.lower().replace(' ', '_')}.json"
-            json_path_to_save = os.path.join('static', 'data', json_filename_to_save)
-            
-            # Usar escritura atómica (escribir a temporal y luego reemplazar).
-            temp_json_path = json_path_to_save + '.temp'
-            with open(temp_json_path, 'w', encoding='utf-8') as f:
-                json.dump(json_data_entidad_actual, f, ensure_ascii=False, indent=4)
-            os.replace(temp_json_path, json_path_to_save)
+            json_path_to_save = equipos_json_path(entidad_json_clave)
+            save_equipos_json(json_path_to_save, json_data_entidad_actual)
             print(f"DEBUG: Entrada del equipo {folder_id_equipo_to_delete} eliminada del JSON en {json_path_to_save}.")
         else:
             print(f"ADVERTENCIA: Equipo (carpeta) {folder_id_equipo_to_delete} eliminado de Drive, pero no se encontró su entrada en el JSON de la entidad '{entidad_json_clave}'.")
